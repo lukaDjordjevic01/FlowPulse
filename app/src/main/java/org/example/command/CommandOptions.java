@@ -1,5 +1,7 @@
-package org.example.Command;
+package org.example.command;
 
+import org.example.monitor.FlowMonitor;
+import org.example.monitor.github.WorkflowMonitor;
 import picocli.CommandLine;
 
 @CommandLine.Command(
@@ -25,7 +27,11 @@ public class CommandOptions implements Runnable {
     private String token;
 
     @Override public void run() {
-        System.out.println("repo: " + repo);
-        System.out.println("token: " + token);
+        FlowMonitor monitor = new WorkflowMonitor(token, repo);
+        try {
+            monitor.start();
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
     }
 }
