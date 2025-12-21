@@ -1,6 +1,6 @@
 package org.example;
 
-import org.example.Command.CommandOptions;
+import org.example.command.CommandOptions;
 import picocli.CommandLine;
 
 public class App {
