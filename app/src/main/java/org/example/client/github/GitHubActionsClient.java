@@ -19,23 +19,26 @@ public class GitHubActionsClient {
                 .build();
     }
 
-    public String getWorkflowRuns(String repo, Integer perPage) throws IOException, InterruptedException {
+    public String getWorkflowRuns(String repo) throws IOException, InterruptedException {
         var ownerRepo = splitRepo(repo);
 
         var uri = URI.create(config.baseUrl()
                 + "/repos/" + ownerRepo.get("owner")
                 + "/" + ownerRepo.get("repo")
-                + "/actions/runs?per_page=" + perPage);
+                + "/actions/runs");
 
-        HttpRequest request = baseRequest(uri).GET().build();
-        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+        return sendRequest(uri);
+    }
 
-        if (response.statusCode() / 100 != 2) {
-            throw new IOException("GitHub API request failed: HTTP " + response.statusCode()
-                    + " body=" + truncate(response.body(), 300));
-        }
+    public String getJobsForRun(String repo, long runId) throws IOException, InterruptedException {
+        var ownerRepo = splitRepo(repo);
 
-        return response.body();
+        var uri = URI.create(config.baseUrl()
+                + "/repos/" + ownerRepo.get("owner")
+                + "/" + ownerRepo.get("repo")
+                + "/actions/runs/" + runId + "/jobs");
+
+        return sendRequest(uri);
     }
 
 
@@ -67,5 +70,17 @@ public class GitHubActionsClient {
     private static String truncate(String s, int maxLen) {
         if (s == null) return "";
         return s.length() <= maxLen ? s : s.substring(0, maxLen) + "...";
+    }
+
+    private String sendRequest (URI uri) throws IOException, InterruptedException {
+        HttpRequest request = baseRequest(uri).GET().build();
+        HttpResponse<String> response = httpClient.send(request, HttpResponse.BodyHandlers.ofString());
+
+        if (response.statusCode() / 100 != 2) {
+            throw new IOException("GitHub API request failed: HTTP " + response.statusCode()
+                    + " body=" + truncate(response.body(), 300));
+        }
+
+        return response.body();
     }
 }
