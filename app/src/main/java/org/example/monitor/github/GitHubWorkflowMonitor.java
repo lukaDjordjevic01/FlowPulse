@@ -10,25 +10,34 @@ import org.example.enums.StepEventType;
 import org.example.model.github.*;
 import org.example.monitor.FlowMonitor;
 import org.example.util.EventEmitter;
+import org.example.util.RepoStateManager;
 
+import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 
 public class GitHubWorkflowMonitor implements FlowMonitor {
 
-    private static final long POLL_INTERVAL_MS = 2000;
+    private static final long POLL_INTERVAL_MS = 1000;
 
     private final GitHubActionsClient client;
     private final String repo;
+    private final RepoStateManager stateManager;
+
+    private volatile Boolean running = true;
+    private volatile Instant lastPollTime;
 
     public GitHubWorkflowMonitor(String token, String repo) {
         GitHubApiConfig config = new GitHubApiConfig(token);
         client = new GitHubActionsClient(config);
+        stateManager = new RepoStateManager();
+        lastPollTime = stateManager.getLastPollTime(repo);
         this.repo = repo;
     }
 
     @Override
     public void start() {
+        registerShutdownHook();
         try {
             ObjectMapper mapper = new ObjectMapper();
             mapper.registerModule(new JavaTimeModule());
@@ -48,8 +57,11 @@ public class GitHubWorkflowMonitor implements FlowMonitor {
                 prevJobsByRunId.put(run.getId(), indexJobsById(jobsResp));
             }
 
+            if (lastPollTime != null) { replayCompletionEvents(prevById, prevJobsByRunId, lastPollTime); }
 
-            while (true) {
+            lastPollTime = Instant.now();
+
+            while (running) {
                 Thread.sleep(POLL_INTERVAL_MS);
 
                 WorkflowRunsResponse current = mapper.readValue(
@@ -72,10 +84,56 @@ public class GitHubWorkflowMonitor implements FlowMonitor {
 
                 prevById = currById;
                 prevJobsByRunId = currJobsByRunId;
+                lastPollTime = Instant.now();
             }
 
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
         } catch (Exception e) {
             e.printStackTrace();
+        } finally {
+            saveState();
+        }
+    }
+
+    private void registerShutdownHook() {
+        Runtime.getRuntime().addShutdownHook(new Thread(() -> {
+            System.out.println("\nShutting down gracefully...");
+            running = false;
+            saveState();
+        }));
+    }
+
+    private void saveState() {
+        System.out.println(this.lastPollTime);
+        if (lastPollTime != null) {
+            stateManager.saveLastPollTime(repo, lastPollTime);
+            System.out.println("State saved for " + repo + " at " + lastPollTime);
+        }
+    }
+
+    private static void replayCompletionEvents(
+            Map<Long, WorkflowRun> runs,
+            Map<Long, Map<Long, WorkflowJob>> jobsByRunId,
+            Instant since
+    ) {
+        for (WorkflowRun run : runs.values()) {
+            if (run.getUpdatedAt().isBefore(since) && run.getConclusion() != null) continue;
+            Map<Long, WorkflowJob> jobs = jobsByRunId.getOrDefault(run.getId(), Map.of());
+
+            EventEmitter.emitRunEvent(run, RunEventType.STARTED);
+            for (WorkflowJob job : jobs.values()) {
+                EventEmitter.emitJobEvent(job, JobEventType.STARTED);
+                if (job.getSteps() != null) {
+                    for (WorkflowStep step : job.getSteps()) {
+                        EventEmitter.emitStepEvent(job, step, StepEventType.COMPLETED);
+                    }
+                }
+
+                EventEmitter.emitJobEvent(job, JobEventType.COMPLETED);
+            }
+
+            EventEmitter.emitRunEvent(run, RunEventType.COMPLETED);
         }
     }
 
@@ -181,21 +239,6 @@ public class GitHubWorkflowMonitor implements FlowMonitor {
             map.put(r.getId(), r);
         }
         return map;
-    }
-
-    private static boolean shouldFetchJobs(WorkflowRun run) {
-        if (run == null) return false;
-
-        // Minimal rule for now: fetch jobs only for active runs
-        if ("in_progress".equals(run.getStatus()) || "queued".equals(run.getStatus())) {
-            return true;
-        }
-
-        // Optional: also fetch for just-completed runs so we catch final job/step completion
-        // If you want it now, uncomment:
-        // return "completed".equals(run.getStatus());
-
-        return false;
     }
 
     private static Map<Long, WorkflowJob> indexJobsById(WorkflowJobsResponse resp) {
