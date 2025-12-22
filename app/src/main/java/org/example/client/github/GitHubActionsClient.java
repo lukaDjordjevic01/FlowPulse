@@ -25,7 +25,7 @@ public class GitHubActionsClient {
         var uri = URI.create(config.baseUrl()
                 + "/repos/" + ownerRepo.get("owner")
                 + "/" + ownerRepo.get("repo")
-                + "/actions/runs");
+                + "/actions/runs?per_page=20");
 
         return sendRequest(uri);
     }
