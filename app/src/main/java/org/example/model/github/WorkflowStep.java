@@ -9,7 +9,7 @@ import java.time.Instant;
 public class WorkflowStep {
 
     private String name;
-    private int number;
+    private Integer number;
     private String status;
     private String conclusion;
 
@@ -20,7 +20,7 @@ public class WorkflowStep {
     private Instant completedAt;
 
     public String getName() { return name; }
-    public int getNumber() { return number; }
+    public Integer getNumber() { return number; }
     public String getStatus() { return status; }
     public String getConclusion() { return conclusion; }
     public Instant getStartedAt() { return startedAt; }

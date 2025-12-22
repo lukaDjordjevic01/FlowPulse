@@ -9,11 +9,11 @@ import java.util.List;
 public class WorkflowJobsResponse {
 
     @JsonProperty("total_count")
-    private int totalCount;
+    private Integer totalCount;
 
     private List<WorkflowJob> jobs;
 
-    public int getTotalCount() {
+    public Integer getTotalCount() {
         return totalCount;
     }
 

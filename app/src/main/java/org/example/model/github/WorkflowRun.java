@@ -8,7 +8,7 @@ import java.time.Instant;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class WorkflowRun {
 
-    private long id;
+    private Long id;
     private String name;
     private String status;
     private String conclusion;
@@ -31,7 +31,7 @@ public class WorkflowRun {
     @JsonProperty("html_url")
     private String htmlUrl;
 
-    public long getId() { return id; }
+    public Long getId() { return id; }
     public String getName() { return name; }
     public String getStatus() { return status; }
     public String getConclusion() { return conclusion; }

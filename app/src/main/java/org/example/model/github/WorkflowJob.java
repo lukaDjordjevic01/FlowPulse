@@ -9,7 +9,7 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class WorkflowJob {
 
-    private long id;
+    private Long id;
     private String name;
     private String status;
     private String conclusion;
@@ -21,20 +21,20 @@ public class WorkflowJob {
     private Instant completedAt;
 
     @JsonProperty("run_id")
-    private long runId;
+    private Long runId;
 
     @JsonProperty("html_url")
     private String htmlUrl;
 
     private List<WorkflowStep> steps;
 
-    public long getId() { return id; }
+    public Long getId() { return id; }
     public String getName() { return name; }
     public String getStatus() { return status; }
     public String getConclusion() { return conclusion; }
     public Instant getStartedAt() { return startedAt; }
     public Instant getCompletedAt() { return completedAt; }
-    public long getRunId() { return runId; }
+    public Long getRunId() { return runId; }
     public String getHtmlUrl() { return htmlUrl; }
     public List<WorkflowStep> getSteps() { return steps; }
 

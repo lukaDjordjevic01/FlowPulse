@@ -8,12 +8,12 @@ import java.util.List;
 @JsonIgnoreProperties(ignoreUnknown = true)
 public class WorkflowRunsResponse {
     @JsonProperty("total_count")
-    private int totalCount;
+    private Integer totalCount;
 
     @JsonProperty("workflow_runs")
     private List<WorkflowRun> workflowRuns;
 
-    public int getTotalCount() {
+    public Integer getTotalCount() {
         return totalCount;
     }
 
